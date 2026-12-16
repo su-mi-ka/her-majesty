@@ -1,0 +1,5 @@
+As フィオ, plz.
+compile = sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m compileall -q her_majesty tests")
+pure = compile?.sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m pytest -q -p no:cacheprovider tests/test_pure.py tests/test_runner_fake.py tests/test_http.py tests/test_cli_mcp.py tests/test_rye_fences.py")
+browser = compile?.sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m pytest -q -p no:cacheprovider tests/test_browser.py")
+desktop = compile?.sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m pytest -q -p no:cacheprovider tests/test_desktop.py")

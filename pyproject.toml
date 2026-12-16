@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "her-majesty"
+version = "0.1.0"
+description = "One tool that does browser, desktop-screen and download chores for someone laid up in bed: slow and seeing like a person, or fast and scripted in one turn."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = ["pillow>=10"]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.40"]
+eyes = ["rapidocr>=3.0", "numpy>=1.24", "opencv-python>=4.8"]
+desktop = ["pywinauto>=0.6.8; sys_platform == 'win32'", "mss>=9"]
+net = ["curl_cffi>=0.7", "scrapling>=0.2", "trafilatura>=1.6", "yt-dlp>=2024.1.1"]
+stealth = ["patchright>=1.40", "camoufox>=0.4"]
+touch = ["fio-synthetic-touch @ git+https://github.com/su-mi-ka/fio-synthetic-touch"]
+all = ["her-majesty[browser,eyes,desktop,net,stealth]"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+her-majesty = "her_majesty.__main__:main"
+her-majesty-mcp = "her_majesty.mcp:main"
+
+[tool.setuptools]
+packages = ["her_majesty"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

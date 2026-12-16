@@ -1,0 +1,8 @@
+{
+  "start": "https://example.com/form",
+  "steps": [
+    {"do": "type", "into": {"text": "お名前"}, "text": "ふたり"},
+    {"do": "click", "text": "送信する", "expect": "受け付けました"},
+    {"do": "download", "text": "控えをダウンロード", "timeout": 60}
+  ]
+}

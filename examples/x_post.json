@@ -1,0 +1,6 @@
+{
+  "steps": [
+    "read https://x.com/someone/status/1234567890",
+    {"do": "download", "url": "https://x.com/someone/status/1234567890", "via": "media", "optional": true}
+  ]
+}
