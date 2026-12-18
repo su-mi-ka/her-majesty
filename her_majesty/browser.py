@@ -12,11 +12,14 @@
 from __future__ import annotations
 
 import io
+import json
 import os
+import re
 import time
 
 from .http import file_record, safe_name, unique
 from .result import Stop
+from .task import home
 
 _CLICK_ROLES = ("button", "link", "menuitem", "tab", "checkbox", "radio", "option", "switch")
 _TYPE_ROLES = ("textbox", "searchbox", "combobox", "spinbutton")
@@ -26,11 +29,41 @@ def _kind(e: Exception) -> str:
     return "timeout" if "Timeout" in type(e).__name__ else "blocked"
 
 
+SESSION_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}")
+
+
+def session_dir(name) -> str | None:
+    """ログインを持ち回る置き場（根/sessions/名前）。名前が無ければ None。名前に道は書けない。"""
+    if not name:
+        return None
+    name = str(name)
+    if not SESSION_NAME.fullmatch(name) or ".." in name:
+        raise Stop("input", f"session の名前は英数字と _ . - だけです（64字まで）: {name!r}")
+    return os.path.join(home(), "sessions", name)
+
+
+def _fresh(profile: str) -> bool:
+    return not os.path.isdir(profile) or not os.listdir(profile)
+
+
+def _state_path(state: str) -> str:
+    p = os.path.abspath(os.path.expanduser(str(state)))
+    if not os.path.isfile(p):
+        raise Stop("input", f"state のファイルがありません: {state}")
+    return p
+
+
+def _state_cookies(state: str) -> list:
+    with open(_state_path(state), encoding="utf-8") as f:
+        data = json.load(f)
+    return list(data.get("cookies") or [])
+
+
 class Browser:
     name = "browser"
 
     def __init__(self, *, headed: bool = False, viewport=(1280, 800), downloads: str | None = None,
-                 profile: str | None = None, engine: str = "playwright", cdp: str | None = None,
+                 profile: str | None = None, state: str | None = None, engine: str = "playwright", cdp: str | None = None,
                  timeout: float = 15.0, locale: str = "ja-JP"):
         if engine not in ("playwright", "patchright", "camoufox"):
             raise Stop("input", f"engine は playwright / patchright / camoufox のどれかです: {engine!r}")
@@ -46,7 +79,7 @@ class Browser:
         self._pw = sync_playwright().start()
         self._browser = None
         try:
-            self._start(headed, viewport, profile, engine, cdp, timeout, locale)
+            self._start(headed, viewport, profile, engine, cdp, timeout, locale, state)
         except Stop:
             self.close()
             raise
@@ -54,7 +87,7 @@ class Browser:
             self.close()
             raise Stop("environment", f"ブラウザを起こせませんでした: {e}") from e
 
-    def _start(self, headed, viewport, profile, engine, cdp, timeout, locale) -> None:
+    def _start(self, headed, viewport, profile, engine, cdp, timeout, locale, state=None) -> None:
         self._ctx = None
         w, h = int(viewport[0]), int(viewport[1])
         if cdp:
@@ -69,13 +102,17 @@ class Browser:
             ctx = self._browser.new_context(viewport={"width": w, "height": h}, accept_downloads=True,
                                             locale=locale)
         elif profile:
+            cookies = _state_cookies(state) if state and _fresh(profile) else None
             ctx = self._pw.chromium.launch_persistent_context(
                 profile, headless=not headed, viewport={"width": w, "height": h},
                 accept_downloads=True, locale=locale, device_scale_factor=1)
+            if cookies:
+                ctx.add_cookies(cookies)
         else:
             self._browser = self._pw.chromium.launch(headless=not headed)
             ctx = self._browser.new_context(viewport={"width": w, "height": h}, accept_downloads=True,
-                                            locale=locale, device_scale_factor=1)
+                                            locale=locale, device_scale_factor=1,
+                                                storage_state=_state_path(state) if state else None)
         self._ctx = ctx
         self.page = ctx.pages[0] if ctx.pages else ctx.new_page()
         self.page.set_default_timeout(int(timeout * 1000))

@@ -64,6 +64,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                            {"Content-Range": f"bytes {start}-{len(BIG) - 1}/{len(BIG)}"})
             else:
                 self._send(200, BIG, "application/octet-stream")
+        elif self.path == "/login":
+            self._send(200, "<p>入りました</p>".encode("utf-8"), "text/html; charset=utf-8",
+                       {"Set-Cookie": "who=fio; Max-Age=3600; Path=/"})
+        elif self.path == "/me":
+            ck = self.headers.get("Cookie", "")
+            who = "fio" if "who=fio" in ck else "まだ"
+            self._send(200, f"<p>あなたは {who}</p>".encode("utf-8"), "text/html; charset=utf-8")
         else:
             self._send(404, b"no", "text/plain")
 

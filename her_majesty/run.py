@@ -26,10 +26,11 @@ def infer_surface(t: dict) -> str:
 def make_surface(kind: str, t: dict, opt: dict):
     downloads = opt.get("downloads") or t.get("downloads")
     if kind == "browser":
-        from .browser import Browser
+        from .browser import Browser, session_dir
 
-        return Browser(headed=bool(opt.get("headed")), viewport=tuple(opt.get("viewport") or t.get("viewport") or (1280, 800)),
-                       downloads=downloads, profile=opt.get("profile"),
+        return Browser(headed=bool(opt.get("headed") or t.get("headed")), viewport=tuple(opt.get("viewport") or t.get("viewport") or (1280, 800)),
+                       downloads=downloads, profile=opt.get("profile") or session_dir(opt.get("session") or t.get("session")),
+                       state=opt.get("state") or t.get("state"),
                        engine=opt.get("engine") or t.get("engine") or "playwright",
                        cdp=opt.get("cdp"), timeout=float(opt.get("timeout", 15.0)))
     if kind == "desktop":
@@ -52,7 +53,7 @@ def run_task(task, *, mode: str = "fast", surface: str | None = None, decider=No
     t0 = time.monotonic()
     rep = Report(mode=mode, surface=surface or "")
     try:
-        t = _task.load(task)
+        t = _task.load(task, params=opt.pop("params", None))
         rep.goal = t.get("goal", "")
         if mode not in ("fast", "slow"):
             raise Stop("input", f"mode は {' / '.join(MODES)} のどれかです: {mode!r}")
