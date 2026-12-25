@@ -117,7 +117,7 @@ def fill(t: dict, params: dict | None) -> dict:
 
     def one(m):
         if m.group(1) not in vals:
-            raise Stop("input", f"{{{{{m.group(1)}}}}} の値がありません（params で渡してください）")
+            raise Stop("input", f"{{{{{m.group(1)}}}}} の値がありません（params で渡してください）", missing_param=True)
         return vals[m.group(1)]
 
     def sub(v):
@@ -172,7 +172,13 @@ def load(task, params: dict | None = None) -> dict:
     steps = t.get("steps") or []
     if not isinstance(steps, list):
         raise Stop("input", "steps は配列で渡してください")
-    t["steps"] = [normalize(s, i) for i, s in enumerate(steps)]
+    t["steps"] = []
+    for i, step in enumerate(steps):
+        try:
+            t["steps"].append(normalize(step, i))
+        except Stop as exc:
+            exc.detail["step"] = i
+            raise
     return t
 
 

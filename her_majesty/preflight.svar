@@ -1,0 +1,21 @@
+#!svar
+As HerMajesty, plz.
+
+# Only positions cross the line-oriented pipe. Keep paths in the original argv.
+@strict indices = sh <<'SH'
+if (( $# == 0 )); then
+    echo "Pass one or more .hm or JSON files." >&2
+    exit 1
+fi
+for ((n=1; n<=$#; n++)); do printf '%d\n' "$n"; done
+SH
+
+# One parser per file. A bad file fails its own item without cancelling the rest.
+@strict inspect = indices ?|* sh <<'SH'
+"${HER_MAJESTY_PY:-python}" -X utf8 -m her_majesty.preflight "$SVAR_INDEX" "${!SVAR_ITEM}"
+SH
+
+# An unconditional pipe keeps the diagnostics when some files failed.
+@strict summary = inspect | sh <<'SH'
+"${HER_MAJESTY_PY:-python}" -X utf8 -m her_majesty.preflight --summary "$#"
+SH
