@@ -51,6 +51,49 @@ MCP の口（標準入出力・依存なし）は `python -m her_majesty.mcp` �
 （Claude Code の `claude -p` に、撮った絵の道と読めた字を渡す）のどれでも構いません。
 画面が前と同じで、前の手が「待つ」だった時は、決める者に訊かずにもう少し待ちます（予測どおりの知覚では器を起こさない）。
 
+## 実行前に複数の台本を点検する · Svar preflight
+
+**送信ボタンを押す前に、手順の抜けや埋まっていない変数を探せます。**
+新しい `her-majesty-preflight` は [preflight.svar](her_majesty/preflight.svar) を実行します。
+台本の解析だけを行い、ブラウザやアプリを起動せず、入力、通信、ダウンロードも行いません。
+通常の `her-majesty` と MCP は今までどおり単独で使えます。
+
+Install [Svar](https://github.com/su-mi-ka/Svar) and put its `bin` directory on `PATH`
+(tested with 0.24.3, native Windows uses `svar.exe`). Run this from the checkout:
+
+```bash
+python -m pip install -e .
+her-majesty-preflight examples/form_and_download.json examples/x_post.json
+# Run the same workflow directly
+svar --no-auto her_majesty/preflight.svar examples/*.json
+```
+
+一行ずつ書いた `.hm` と JSON を一緒に渡せます。例えば `read https://example.org/{{id}}`
+という台本には、`{"id": "123"}` と書いたファイルを `--params-file` で渡します。
+全台本の既定値を上書きします。直接 Svar を呼ぶ時は `HER_MAJESTY_PARAMS_FILE` にそのファイルの道を入れます。
+引数にはファイル名だけを渡してください。Svar は再開用に引数を保存します。
+台本の本文・入力値・セッション名は点検結果に含めません。
+
+| 読む場所 | 意味 |
+|---|---|
+| `inspect.out` | 台本ごとに一行の JSON。入力順で、`index` は 0 始まり。成功時は面、手数（start を含む）、確かめとダウンロードの件数 |
+| `inspect.items` | Svar が数えた並列処理の成功・失敗件数 |
+| `summary` という行の `out` | 例 `{"total":3,"ok":2,"err":1,"failed":[1]}` なら、2 件目の台本を見直す |
+
+For agents, parse stdout as Svar JSONL. Find the row with `name == "inspect"` and parse each
+line of its `out` as JSON. Svar runs `?|*` on numeric positions in parallel. The final
+unconditional pipe collects failures too. The CLI keeps the full rows even when Svar's
+interactive output would be abbreviated. Exit 0 means all input files passed static checks.
+The preflight never starts a task.
+
+失敗時の `reason` は `missing_param`（穴埋め不足）、`invalid_step`（`step` は台本の
+steps の 0 始まりの番号）、`invalid_session`、`invalid_surface`、`not_file` などです。
+手順も開始頁もない目的だけの台本には `needs_decider` を返します。
+この点検で、実際の画面の有無、ログイン状態、操作の成否までは分かりません。
+一つでも不備があれば終了 1。並列数は `SVAR_PAR`、件数上限は `SVAR_EACH_MAX`（既定 256）です。
+`--plan` は Svar の依存関係だけを表示し、台本の点検は行いません。
+台本を直したら、新しい実行で点検し直してください。
+
 ## 台本
 
 一手は `{"do": …}` か短い文字です。

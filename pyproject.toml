@@ -24,6 +24,10 @@ dev = ["pytest>=8"]
 [project.scripts]
 her-majesty = "her_majesty.__main__:main"
 her-majesty-mcp = "her_majesty.mcp:main"
+her-majesty-preflight = "her_majesty.preflight:main"
+
+[tool.setuptools.package-data]
+her_majesty = ["*.svar"]
 
 [tool.setuptools]
 packages = ["her_majesty"]

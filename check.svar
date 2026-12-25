@@ -1,5 +1,11 @@
 As フィオ, plz.
 compile = sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m compileall -q her_majesty tests")
-pure = compile?.sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m pytest -q -p no:cacheprovider tests/test_pure.py tests/test_runner_fake.py tests/test_http.py tests/test_cli_mcp.py tests/test_rye_fences.py tests/test_chant.py")
+pure = compile?.sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m pytest -q -p no:cacheprovider tests/test_pure.py tests/test_runner_fake.py tests/test_http.py tests/test_cli_mcp.py tests/test_rye_fences.py tests/test_chant.py tests/test_preflight.py")
 browser = compile?.sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m pytest -q -p no:cacheprovider tests/test_browser.py tests/test_session.py")
-desktop = compile?.sh("\"${HER_MAJESTY_PY:-python}\" -X utf8 -m pytest -q -p no:cacheprovider tests/test_desktop.py")
+# An empty list is skipped by Svar. Pytest would return 5 for an all-skipped module.
+@strict windows = compile?.sh <<'SH'
+"${HER_MAJESTY_PY:-python}" -c 'import sys; print(sys.platform if sys.platform == "win32" else "")'
+SH
+@strict desktop = windows ?|* sh <<'SH'
+"${HER_MAJESTY_PY:-python}" -X utf8 -m pytest -q -p no:cacheprovider tests/test_desktop.py
+SH
